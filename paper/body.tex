@@ -66,6 +66,16 @@ CC-BY-4.0), which provides per-trade taker-direction ground truth. Analysis is
 performed on the dataset's cleaned \texttt{daily\_aligned} layer rather than the
 raw nominal \texttt{orderfilled} tape.
 
+\paragraph{Reproducibility.} The dataset is publicly available at
+\url{https://huggingface.co/datasets/TimeSeventeen/Polymarket-v1}.
+% Anonymity gate: the code repository URL contains the author's username, so it
+% is emitted ONLY when the build wrapper defines \repourl (main_arxiv.tex). The
+% anonymous ACM build leaves \repourl undefined and prints nothing here.
+\ifdefined\repourl
+All result files cited as ``Source:'' lines below are available, together with
+the code to regenerate them, at \url{\repourl}.
+\fi
+
 \paragraph{Filters.} To match the comparability conditions of the source work, we
 restrict to Standard Binary markets and apply the following filters: exclude the
 two taker router/relayer addresses; exclude \texttt{neg\_risk} and Up--Down

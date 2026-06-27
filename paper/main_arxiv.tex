@@ -15,6 +15,11 @@
 % Figures are referenced relative to the outputs/ tree (one level up from paper/).
 \graphicspath{{../outputs/}}
 
+% Code repository URL — DEFINED ONLY in this (non-anonymous) arXiv build, because
+% the URL contains the author's GitHub username. body.tex emits the repo line only
+% when \repourl is defined; the anonymous ACM build leaves it undefined.
+\newcommand{\repourl}{https://github.com/sbalagan22/polymarket-trade-direction}
+
 \title{Learning Polymarket Taker Trade Direction from the On-Chain Tape}
 \author{Sukhman Balagan\\ York University\\ \texttt{sbalagan22@gmail.com}}
 \date{\today}
