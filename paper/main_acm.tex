@@ -1,0 +1,45 @@
+% =============================================================================
+% main_acm.tex — ACM (ICAIF) build target, sigconf, double-blind for review.
+% Compiles the SHARED paper/body.tex; no content lives here.
+% Build:  tectonic main_acm.tex   (or: make acm)  -> main_acm.pdf
+%
+% acmart provides booktabs, graphicx, amsmath, hyperref and natbib-style citation
+% commands itself, so body.tex's \citet/\cite and booktabs tables work unchanged.
+% =============================================================================
+\documentclass[sigconf,anonymous,review,nonacm]{acmart}
+% nonacm: this is a scaffold/preprint, not a camera-ready ACM submission yet; it
+% suppresses the copyright/DOI block so the draft compiles cleanly. Remove nonacm
+% (and set the real ACM conference metadata) at submission time. % TODO(author).
+
+% Figures are referenced relative to the outputs/ tree (one level up from paper/).
+\graphicspath{{../outputs/}}
+
+% Layout only: let TeX absorb the few sub-line overfulls that long compound terms
+% ("Polymarket-v1", "price-bin-corrected") cause in the narrow two-column measure,
+% without loosening normal lines. No content change.
+\emergencystretch=2em
+
+% --- ACM front matter ---------------------------------------------------------
+% anonymous mode hides the author block automatically for double-blind review.
+\title{Learning Polymarket Taker Trade Direction from the On-Chain Tape}
+
+\author{Sukhman Balagan}
+\affiliation{%
+  \institution{York University}
+  \country{Canada}
+}
+\email{TODO@example.com} % TODO(author): real contact email for camera-ready.
+
+\begin{document}
+
+% acmart requires the abstract BEFORE \maketitle.
+\input{abstract.tex}
+
+\maketitle
+
+\input{body.tex}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}

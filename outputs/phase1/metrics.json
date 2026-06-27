@@ -1,0 +1,41 @@
+{
+  "month": "2025-06",
+  "filter_counts": {
+    "input_daily_aligned": 2756538,
+    "post_relayer": 2756402,
+    "post_standard_binary": 2553213,
+    "post_min_trades": 2544296,
+    "n_markets": 3615
+  },
+  "relayer_stats": {
+    "orderfilled_nominal": 8893402,
+    "orderfilled_relayer": 3671796,
+    "orderfilled_relayer_pct": 41.29
+  },
+  "split": {
+    "train_frac": 0.7,
+    "fit_rows": 1781007,
+    "eval_rows": 763289
+  },
+  "eval_accuracy": {
+    "tick_rule": 0.6536,
+    "bvc": 0.5897,
+    "corrected_tick_rule": 0.6536
+  },
+  "gradient": {
+    "tr_acc_low_price_lt_0.33": 0.6457,
+    "tr_acc_high_price_gt_0.67": 0.6853,
+    "full_panel_gradient_present": false
+  },
+  "paper_full_panel_reference": {
+    "tick_rule_acc": 0.4983,
+    "bvc_acc": 0.5051,
+    "note": "49.83/50.51 and the price gradient are FULL ~202M-trade panel properties. The paper debunks ~69.3% (Mar-2024 liquid month) as a selection artifact; this single liquid month reproduces that artifact, not the aggregate. See arXiv:2606.04217."
+  },
+  "corrected_flip_bins": [],
+  "gate": {
+    "G1_liquid_month_artifact": true,
+    "G2_full_panel_gradient_absent": true,
+    "G3_corrected_not_worse_than_raw": true
+  }
+}

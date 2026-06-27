@@ -1,0 +1,43 @@
+{
+  "month": "2025-06",
+  "split": {
+    "cutoff_timestamp": 1750711691,
+    "train_frac": 0.7,
+    "train_rows": 1781009,
+    "test_rows": 763287,
+    "train_n_markets": 2867,
+    "test_n_markets": 1774
+  },
+  "metric": "ofi",
+  "construction": {
+    "window": "full_market_test_period",
+    "definition": "ofi = sum(D * usdc_amount) per market; ofi_norm = ofi / total volume",
+    "evaluated_on": "ofi_norm (scale-free, in [-1,1])",
+    "aggregation": "market-level (one OFI per condition_id); not bucket-IID"
+  },
+  "n_markets": 1774,
+  "recovery": {
+    "corrected_tr": {
+      "pearson": 0.270161957509422,
+      "spearman": 0.2758974321629816,
+      "mae": 0.3828596403510275,
+      "bias": 0.07023587164808999,
+      "n_markets": 1774
+    },
+    "gbt": {
+      "pearson": 0.6839909093014522,
+      "spearman": 0.6779079311220371,
+      "mae": 0.2324308066599657,
+      "bias": 0.0032787308045954143,
+      "n_markets": 1774
+    },
+    "cnn": {
+      "pearson": 0.4691034218725446,
+      "spearman": 0.4891206906415709,
+      "mae": 0.319369133707416,
+      "bias": 0.048619626579254865,
+      "n_markets": 1774
+    }
+  },
+  "verdict": "gbt tracks ground-truth OFI better than corrected_tr (Pearson +0.4138); cnn tracks ground-truth OFI better than corrected_tr (Pearson +0.1989)"
+}

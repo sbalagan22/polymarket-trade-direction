@@ -1,0 +1,43 @@
+{
+  "month": "2025-06",
+  "split": {
+    "cutoff_timestamp": 1750711691,
+    "train_frac": 0.7,
+    "train_rows": 1781009,
+    "test_rows": 763287,
+    "train_n_markets": 2867,
+    "test_n_markets": 1774
+  },
+  "metric": "vpin",
+  "construction": {
+    "bucket_usdc": 1000.0,
+    "n_buckets_window": 5,
+    "definition": "per-market mean bucket order-imbalance over full volume buckets",
+    "aggregation": "market-level (one VPIN per condition_id); not bucket-IID"
+  },
+  "n_markets": 751,
+  "recovery": {
+    "corrected_tr": {
+      "pearson": 0.6743627382181427,
+      "spearman": 0.6550872887165752,
+      "mae": 0.18297626329004973,
+      "bias": -0.17987092194179932,
+      "n_markets": 751
+    },
+    "gbt": {
+      "pearson": 0.7329927256101343,
+      "spearman": 0.6971600233399766,
+      "mae": 0.10413457026880192,
+      "bias": -0.097983156367287,
+      "n_markets": 751
+    },
+    "cnn": {
+      "pearson": 0.7833539029235655,
+      "spearman": 0.7271302941382366,
+      "mae": 0.07385588443690404,
+      "bias": -0.05381413735526579,
+      "n_markets": 751
+    }
+  },
+  "verdict": "gbt tracks ground-truth VPIN better than corrected_tr (Pearson +0.0586); cnn tracks ground-truth VPIN better than corrected_tr (Pearson +0.1090)"
+}

@@ -1,0 +1,58 @@
+{
+  "month": "2025-06",
+  "split": {
+    "cutoff_timestamp": 1750711691,
+    "train_frac": 0.7,
+    "train_rows": 1781009,
+    "test_rows": 763287,
+    "train_n_markets": 2867,
+    "test_n_markets": 1774
+  },
+  "overall": {
+    "corrected_tr": {
+      "accuracy": 0.6535628145114485,
+      "clustered_se": 0.004331242634838443,
+      "n_test": 763287
+    },
+    "gbt": {
+      "accuracy": 0.8175273520969176,
+      "clustered_se": 0.004036662678057778,
+      "n_test": 763287
+    },
+    "sequence": {
+      "accuracy": 0.794070906487337,
+      "clustered_se": 0.0040116061707539865,
+      "n_test": 763287
+    }
+  },
+  "clustered_se_method": "block (cluster) bootstrap over condition_id, 1000 resamples, trade-weighted accuracy, seed=17",
+  "n_test_markets": 1774,
+  "gbt_params": {
+    "objective": "binary",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "max_depth": -1,
+    "min_child_samples": 100,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "random_state": 17,
+    "n_jobs": -1,
+    "verbose": -1
+  },
+  "sequence_params": {
+    "architecture": "1d_cnn_2layer_masked_avgpool",
+    "window": 32,
+    "channels": 48,
+    "kernel": 5,
+    "batch_size": 512,
+    "max_epochs": 30,
+    "lr": 0.002,
+    "val_frac": 0.15,
+    "patience": 3,
+    "device": "cpu",
+    "seed": 17
+  },
+  "corrected_tr_flip_bins": []
+}

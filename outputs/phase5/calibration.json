@@ -1,0 +1,18 @@
+{
+  "month": "2025-06",
+  "n_test_trades": 763287,
+  "n_bins": 12,
+  "label_convention": "buy=1 iff true D=+1; P(buy)=P(D=+1)",
+  "probabilities": "re-emitted from deterministic Phase-3 reproduction (no refit)",
+  "aggregation": "trade-level reliability; ECE/Brier are descriptive (trades within a market are not independent \u2014 no per-trade IID SE)",
+  "calibration": {
+    "gbt": {
+      "ece": 0.026028984044315834,
+      "brier": 0.12876245167372818
+    },
+    "cnn": {
+      "ece": 0.016075400730648115,
+      "brier": 0.14481678104560927
+    }
+  }
+}

@@ -1,0 +1,31 @@
+# Large data partitions (regenerable, not checked in)
+data/
+*.parquet
+
+# Generated outputs are ignored by default, but the small result artifacts the
+# paper cites as "Source:" lines ARE tracked so they resolve in the public repo.
+outputs/*
+!outputs/
+outputs/**/*
+!outputs/**/
+!outputs/**/*.json
+!outputs/**/*.csv
+!outputs/**/*.png
+
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Secrets — NEVER commit (HF_TOKEN etc.)
+.env
+.env.*
+
+# Tooling / editor state
+.claude/
+.vscode/
+
+# OS / editor
+.DS_Store

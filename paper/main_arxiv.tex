@@ -1,0 +1,33 @@
+% =============================================================================
+% main_arxiv.tex — arXiv build target (generic article class).
+% Compiles the SHARED paper/body.tex; no content lives here.
+% Build:  tectonic main_arxiv.tex   (or: make arxiv)  -> main_arxiv.pdf
+% =============================================================================
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[round]{natbib}      % \citet / \citep, author-year
+\usepackage{hyperref}
+
+% Figures are referenced relative to the outputs/ tree (one level up from paper/).
+\graphicspath{{../outputs/}}
+
+\title{Learning Polymarket Taker Trade Direction from the On-Chain Tape}
+\author{Sukhman Balagan\\ York University\\ \texttt{sbalagan22@gmail.com}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% article places the abstract after \maketitle, inside the document.
+\input{abstract.tex}
+
+\input{body.tex}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

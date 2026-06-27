@@ -1,0 +1,375 @@
+% =============================================================================
+% body.tex — SHARED paper body, \input-ed by both main_acm.tex and main_arxiv.tex.
+% Format-neutral: NO \documentclass, NO \begin{document}. Generic sectioning only.
+% The wrappers set \title/\author/\maketitle and the bibliography style; this file
+% holds all content so nothing is duplicated across the two build targets.
+%
+% \graphicspath is set by the wrappers (points at ../outputs).
+%
+% EVERY number in this file is transcribed from a file in outputs/ and must match
+% it exactly (CLAUDE.md rule). Provenance is noted in a comment beside each table.
+% =============================================================================
+
+% NOTE: the abstract lives in the SHARED paper/abstract.tex (each wrapper inputs it
+% at the position its document class requires — acmart before \maketitle, article
+% after). It is intentionally NOT in body.tex.
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+% --- Factual contribution statement (traces to the outputs) ------------------
+This paper studies whether a machine-learning classifier can infer Polymarket
+taker trade direction from the on-chain trade tape more accurately than classical
+trade-direction rules, validated against the 100\% ground-truth taker-direction
+labels in the Polymarket-v1 Database~\citep{qin2026polymarket}. On a single
+held-out temporal test period (June 2025; 763{,}287 trades across 1{,}774
+markets), a gradient-boosted-tree (GBT) classifier and a 1D convolutional
+sequence model are compared against a price-bin-corrected tick rule. We report
+(i) overall classification accuracy with market-clustered standard errors,
+(ii) a feature-subset ablation that rules out maker-identity label leakage,
+(iii) the recovery of two downstream microstructure metrics (VPIN and order-flow
+imbalance, OFI) under each direction source, and (iv) the calibration of the
+classifiers' predicted probabilities.
+
+Prediction markets are increasingly used as real-time probability forecasts, and a growing literature studies their accuracy, calibration, and microstructure \citep{reichenbach2025exploring, le2026decomposing, dubach2026anatomy}. Much of that work depends on knowing the direction of each trade, whether the aggressor bought or sold, because direction feeds the order-flow and toxicity measures used to assess liquidity and informed trading. On traditional exchanges, direction is inferred with simple rules such as the tick rule or bulk-volume classification, which achieve high accuracy.
+
+These rules break on prediction markets. \citet{qin2026polymarket} show on the full Polymarket-v1 archive that the tick rule and bulk-volume classification are near random, close to 50\% accuracy, because prediction-market order flow has positive direction autocorrelation and long same-price runs that violate the mean-reversion logic the rules assume. Their work diagnoses this failure with classical econometrics and releases on-chain ground-truth direction labels, but it does not build a model that uses the structure to classify direction better.
+
+We close that gap. Using the ground-truth labels as validation, never as input, we ask whether a learned classifier can recover taker direction from the trade tape alone, and whether better directions repair the downstream measures the classical rules distort. On a representative liquid month we build a fully causal, leakage-audited feature set and train gradient-boosted trees and a 1D convolutional sequence model, comparing against a price-bin-corrected tick rule, a stronger baseline than the raw rule and the one a careful practitioner would actually use.
+
+Our contributions are: (1) on a single-month panel, learned classifiers improve trade-direction accuracy by roughly 16 percentage points over the corrected tick rule and stay flat across price levels where the classical rule is price-dependent; (2) an ablation isolates the source of the signal, the recent magnitude and short-window trajectory of price changes, not maker identity or explicit run-length features; (3) substituting predicted directions into Order Flow Imbalance and VPIN recovers the ground-truth measures markedly better than the classical rule, showing the classifier repairs, not just scores on, the downstream metrics. We report relative improvements on one month and make no full-panel accuracy claims.
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Classical trade-direction classification.} The tick rule and the
+Lee--Ready algorithm infer trade direction from the sign of price changes and
+quote comparisons~\citep{leeready1991}; the resulting directions feed
+volume-synchronised toxicity measures such as VPIN~\citep{easley2012vpin} and
+the microstructure models of informed trading that follow Kyle's
+framework~\citep{kyle1985}.
+
+\textbf{Accuracy and calibration of prediction markets.} \citet{reichenbach2025exploring} analyze over 124 million Polymarket trades and find that prices broadly track realized probabilities with no general longshot bias, and \citet{le2026decomposing} show that calibration on Kalshi and Polymarket decomposes into structured domain- and horizon-specific components. This line of work establishes prediction markets as forecasting instruments but operates at the level of prices and realized outcomes, not the direction of individual trades.
+
+\textbf{Microstructure and trade direction.} The work closest to ours is \citet{qin2026polymarket}, which releases the Polymarket-v1 archive with on-chain ground-truth direction and documents that classical classifiers fail at near-random accuracy due to positive direction autocorrelation and concentrated market making. Their treatment is econometric and diagnostic; they do not build a learned classifier. \citet{dubach2026anatomy} independently underscores the difficulty from a different angle: trade direction inferred from Polymarket's public order-book feed agrees with on-chain ground truth only about 59\% of the time, far below the roughly 80\% that Lee-Ready attains on equity venues, and the resulting sign errors propagate into effective-spread and Kyle's-lambda estimates. Because that result uses the order-book feed rather than the trade tape, it is not a directly comparable baseline; it corroborates that direction inference on this venue is hard regardless of information source, and that microstructure work must source direction from on-chain records.
+
+\textbf{Our position.} All of this prior work is descriptive or econometric. None builds a predictive model that uses the sequential structure of the tape to classify trade direction and validates it against ground truth, which is the contribution of this paper.
+
+% =============================================================================
+\section{Data}
+\label{sec:data}
+
+We use the Polymarket-v1 Database~\citep{qin2026polymarket} (license
+CC-BY-4.0), which provides per-trade taker-direction ground truth. Analysis is
+performed on the dataset's cleaned \texttt{daily\_aligned} layer rather than the
+raw nominal \texttt{orderfilled} tape.
+
+\paragraph{Filters.} To match the comparability conditions of the source work, we
+restrict to Standard Binary markets and apply the following filters: exclude the
+two taker router/relayer addresses; exclude \texttt{neg\_risk} and Up--Down
+markets; drop trades whose market metadata is unmatched; and require at least 30
+trades per market.
+
+\paragraph{Signed-direction normalisation.} Taker direction is mapped onto a
+normalised event-probability axis: trades are sign-flipped on the second outcome
+leg so that the label $D \in \{+1, -1\}$ denotes BUY/SELL of event probability
+(rather than of a specific outcome token). This is the normalisation of
+\citet{qin2026polymarket}.
+
+\paragraph{Limitation: reconstructed ordering.}
+% Factual statement of the ordering limitation (see Limitations for the caveat).
+Within-second trade ordering is reconstructed (a deterministic tiebreaker is
+applied to trades sharing a block timestamp); the exact intra-block sequence is
+not recoverable from the on-chain record. All causal tape features and the
+temporal split respect this reconstructed order. % see Section~\ref{sec:limits}.
+
+% =============================================================================
+\section{Method}
+\label{sec:method}
+
+\paragraph{Causal tape features.} Each trade is described by features computed
+\emph{causally} — using only information available at or before that trade, per
+market series, in the locked order. The feature families are: price level and
+recent price change (\texttt{p\_event}, \texttt{dp\_event},
+\texttt{roll\allowbreak\_dp\allowbreak\_3/5/10}); run structure (\texttt{zero\allowbreak\_tick\allowbreak\_run},
+\texttt{signed\allowbreak\_dp\allowbreak\_run}, \texttt{trades\allowbreak\_since\allowbreak\_price\allowbreak\_change}); trade size
+(\texttt{usdc\_amount} and rolling size aggregates); inter-trade timing
+(\texttt{dt\_seconds}, \texttt{roll\_mean\_dt\_5}); maker concentration
+(\texttt{maker\_cum\_share}, \texttt{maker\_is\_top}); and static market
+attributes (\texttt{category}, \texttt{neg\_risk\_flag}). The current trade's true
+direction is never an input. A leakage audit and synthetic tests guard this
+boundary.
+
+\paragraph{Baselines.} The primary baseline is the \emph{price-bin-corrected tick
+rule}: a tick rule whose per-price-bin sign is corrected using a flip map fit on
+the training period and applied unchanged on the test period. % We additionally
+% reproduce the raw tick rule and BVC in the baseline code (src/baselines/).
+
+\paragraph{Classifiers.} We train two classifiers on the same causal features:
+a gradient-boosted-tree model (LightGBM; 300 trees, learning rate 0.05, 63
+leaves, seed 17) and a 1D convolutional sequence model over a 32-trade trailing
+window (two Conv1d layers, 48 channels, kernel 5, masked pooling, CPU, seed 17).
+Full hyperparameters trace to \texttt{outputs/phase3/metrics.json}.
+
+\paragraph{Temporal split.} A single within-month global-timestamp split is used:
+the earliest 70\% of trades (by block timestamp) form the training period and the
+remainder the test period, so all training trades strictly precede all test
+trades. Train: 1{,}781{,}009 trades / 2{,}867 markets. Test: 763{,}287 trades /
+1{,}774 markets. % outputs/phase3/metrics.json -> "split"
+
+\paragraph{Clustered evaluation.} Trades within a market are not independent, so
+all standard errors are computed by a market-clustered block bootstrap (resample
+\texttt{condition\_id}s with replacement, 1{,}000 resamples, trade-weighted
+accuracy, seed 17); we do not report per-trade IID intervals.
+% outputs/phase3/metrics.json -> "clustered_se_method"
+
+% =============================================================================
+\section{Results}
+\label{sec:results}
+
+% All numbers below are transcribed from the named output files; interpretive
+% sentences follow docs/findings_mechanism.md (mechanism wording, claim scope).
+
+\subsection{Classification accuracy}
+\label{sec:results-acc}
+
+% Table source: outputs/phase3/metrics.json -> "overall". Accuracies/SEs verbatim.
+Table~\ref{tab:accuracy} reports overall test accuracy with market-clustered
+standard errors. Both classifiers beat the corrected tick rule by a wide margin:
+the GBT by 16.4 points and the CNN by 14.1 points (roughly 35 and 24 clustered
+standard errors, respectively). The GBT is the more accurate model.
+
+\begin{table}[t]
+  \centering
+  \caption{Overall test accuracy by direction source on the 2025-06 held-out
+  test period (763{,}287 trades / 1{,}774 markets). Standard errors are
+  market-clustered (block bootstrap over \texttt{condition\_id}, 1{,}000
+  resamples). Source: \texttt{outputs/phase3/metrics.json}.}
+  \label{tab:accuracy}
+  \begin{tabular}{lcc}
+    \toprule
+    Direction source & Test accuracy & Clustered SE \\
+    \midrule
+    Corrected tick rule (baseline) & 0.6536 & $\pm$\,0.0043 \\
+    GBT (LightGBM)                 & \textbf{0.8175} & $\pm$\,0.0040 \\
+    CNN (1D sequence)              & 0.7941 & $\pm$\,0.0040 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% Figure: per-decile accuracy. Source CSV: outputs/phase3/accuracy_by_decile.csv,
+% rendered by src/eval/plot_decile.py.
+The lift holds at \emph{every} price decile
+(Figure~\ref{fig:decile}): across deciles 0--9 the GBT ranges 0.75--0.86 and the
+corrected tick rule 0.63--0.70, and the GBT exceeds the baseline in all ten
+deciles. The edge is therefore not concentrated in any single price region.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\linewidth]{phase3/figures/accuracy_by_decile.png}
+  \caption{Test accuracy by \texttt{p\_event} price decile for each direction
+  source. The ML lift over the corrected tick rule holds across all ten price
+  deciles (decile-flatness). Source:
+  \texttt{outputs/phase3/accuracy\_by\_decile.csv}.}
+  \label{fig:decile}
+\end{figure}
+
+\subsection{Leakage ablation: not a maker-identity proxy}
+\label{sec:results-ablation}
+
+% Table source: outputs/phase3/ablation_leakage_check.json -> "subsets".
+A feature-subset ablation (Table~\ref{tab:ablation}, Figure~\ref{fig:ablation})
+tests whether the GBT's accuracy is driven by maker identity acting as a label
+proxy. It is not: maker features \emph{alone} give 0.5052 (indistinguishable from
+chance), and \emph{dropping} the maker features leaves the full-model accuracy
+essentially unchanged (0.8175 $\rightarrow$ 0.8179, $\Delta = +0.0004$). Dropping
+the engineered run-structure features is likewise immaterial (0.8175
+$\rightarrow$ 0.8178, $\Delta = +0.0003$).
+
+\begin{table}[t]
+  \centering
+  \caption{Leakage ablation: GBT test accuracy under four feature subsets (same
+  split, same test set). Maker features alone are at chance; removing maker or
+  run-structure features does not move the result. SEs are market-clustered.
+  Source: \texttt{outputs/phase3/ablation\_leakage\_check.json}.}
+  \label{tab:ablation}
+  \begin{tabular}{lccc}
+    \toprule
+    Feature subset & \#\,feat. & Accuracy & Clustered SE \\
+    \midrule
+    Full                       & 22 & 0.8175 & $\pm$\,0.0040 \\
+    Drop maker features        & 20 & 0.8179 & $\pm$\,0.0039 \\
+    Maker features only        & 2  & 0.5052 & $\pm$\,0.0026 \\
+    Drop run-structure feats.  & 19 & 0.8178 & $\pm$\,0.0040 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{phase3/figures/ablation_accuracy.png}
+  \caption{Ablation accuracies with market-clustered SE. Maker identity alone is
+  random; the result survives dropping maker or run-structure features. Source:
+  \texttt{outputs/phase3/ablation\_leakage\_check.json}.}
+  \label{fig:ablation}
+\end{figure}
+
+% Figure: gain importances. Source: same JSON -> full_model_top15_gain_importance.
+The gain importances of the full GBT (Figure~\ref{fig:importance}) place the
+recent-price-change features at the top: \texttt{roll\_dp\_3},
+\texttt{roll\_dp\_5}, \texttt{dp\_event}, \texttt{p\_event}, and
+\texttt{roll\_dp\_10} are the five largest, ahead of size, timing, maker, and
+category families.
+
+Taken together, the ablation localizes the source of the signal: with maker
+features at chance and neither dropping the maker features nor the engineered
+run-structure features moving the result, the accuracy is not a maker-identity
+proxy and does not rest on hand-built run counters. The predictive gain
+concentrates instead in the rolling price-change features: the model exploits the
+recent magnitude and short-window trajectory of price changes, information the
+single-tick rule discards when it reads only the sign of the most recent change.
+Consistent with this, the gradient-boosted trees outperform the convolutional
+sequence model, indicating the relevant structure is short-horizon and does not
+require deep sequential memory; the sequence model's underperformance is itself an
+informative negative result.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{phase3/figures/feature_importance.png}
+  \caption{Top-15 GBT gain importances; the recent-price-change family
+  (\texttt{roll\_dp\_3/5/10}, \texttt{dp\_event}, \texttt{p\_event}) is
+  highlighted. Source:
+  \texttt{outputs/phase3/ablation\_leakage\_check.json}.}
+  \label{fig:importance}
+\end{figure}
+
+\subsection{Downstream recovery: VPIN and OFI}
+\label{sec:results-downstream}
+
+% Table source: outputs/phase4/downstream_summary.csv (read verbatim).
+We recompute two microstructure metrics under each direction source on the same
+test set and measure how well each classified source recovers the ground-truth
+metric across markets (one value per market; never bucket- or trade-level IID).
+Table~\ref{tab:downstream} and Figure~\ref{fig:downstream} report Pearson and
+Spearman correlation, mean absolute error (MAE), and signed bias against the
+ground-truth metric. OFI is evaluated over all 1{,}774 test markets; VPIN over the
+751 markets with at least five full equal-volume buckets (1{,}000 USDC per
+bucket). Both ML sources recover both metrics better than the corrected tick rule.
+For OFI the GBT leads (Pearson 0.684 vs.\ 0.270 for the corrected tick rule, and
+near-zero bias, $+0.003$); for VPIN the CNN leads (Pearson 0.783 vs.\ 0.674).
+
+Both learned direction sources track the ground-truth microstructure measures more closely than the corrected tick rule on every metric: higher correlation, lower error, and smaller bias. The advantage is metric-dependent in a mechanistically sensible way. Order Flow Imbalance is signed dollar flow, so per-trade sign accuracy transfers almost directly, and the higher-accuracy gradient-boosted model leads, raising the Pearson correlation with ground-truth OFI from $0.27$ under the corrected rule to $0.68$ and reducing bias to near zero. VPIN is a bucket-level imbalance magnitude in which per-trade errors partially cancel, so probability calibration matters more than raw accuracy, and the better-aligned convolutional model leads ($0.78$ versus $0.67$ for the corrected rule). We treat OFI, computed on the full panel of $1{,}774$ markets, as the primary downstream result and VPIN, computed on the $751$ markets that clear the minimum-bucket threshold, as corroborating. The corrected rule's large negative VPIN bias and weak OFI correlation show how classical misclassification propagates into the measures built on top of it.
+
+\begin{table}[t]
+  \centering
+  \caption{Downstream metric recovery vs.\ ground truth, market-level. Higher
+  correlation and lower MAE/$|$bias$|$ are better. VPIN: $n=751$ markets
+  ($\geq 5$ buckets). OFI (normalised): $n=1774$ markets. Source:
+  \texttt{outputs/phase4/downstream\_summary.csv}.}
+  \label{tab:downstream}
+  % \resizebox to \columnwidth: full size in the wide arxiv column, shrunk just
+  % enough to fit the narrow ACM column. Layout only; values unchanged.
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{llcccc}
+    \toprule
+    Metric & Source & Pearson & Spearman & MAE & Bias \\
+    \midrule
+    VPIN & Corrected TR & 0.6744 & 0.6551 & 0.1830 & $-0.1799$ \\
+    VPIN & GBT          & 0.7330 & 0.6972 & 0.1041 & $-0.0980$ \\
+    VPIN & CNN          & \textbf{0.7834} & \textbf{0.7271} & \textbf{0.0739} & $-0.0538$ \\
+    \midrule
+    OFI  & Corrected TR & 0.2702 & 0.2759 & 0.3829 & $+0.0702$ \\
+    OFI  & GBT          & \textbf{0.6840} & \textbf{0.6779} & \textbf{0.2324} & $+0.0033$ \\
+    OFI  & CNN          & 0.4691 & 0.4891 & 0.3194 & $+0.0486$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{phase4/figures/downstream_recovery.png}
+  \caption{Downstream recovery of VPIN and OFI: Pearson correlation to ground
+  truth (left, higher better) and MAE (right, lower better) for each direction
+  source. Both ML sources beat the corrected tick rule; the CNN leads VPIN and the
+  GBT leads OFI. Source: \texttt{outputs/phase4/\{vpin,ofi\}\_recovery.json}.}
+  \label{fig:downstream}
+\end{figure}
+
+\subsection{Calibration}
+\label{sec:results-calib}
+
+% Table source: outputs/phase5/calibration.json. ECE/Brier verbatim, 12 bins.
+Table~\ref{tab:calibration} and Figure~\ref{fig:calibration} report the
+calibration of the two classifiers' predicted $P(\text{buy})$ on the test set
+(reliability binning into 12 equal-width bins; expected calibration error, ECE,
+and Brier score). Both models are well calibrated — reliability curves track the
+diagonal — with the CNN attaining the lower ECE (0.0161 vs.\ 0.0260) and the GBT
+the lower Brier score (0.1288 vs.\ 0.1448). These are trade-level descriptive
+summaries: because trades within a market are not independent, no per-trade IID
+standard error is attached.
+
+\begin{table}[t]
+  \centering
+  \caption{Calibration of predicted $P(\text{buy})$ on the test set (12 bins;
+  763{,}287 trades). Lower is better for both metrics. Descriptive only (trades
+  within a market are not independent). Source:
+  \texttt{outputs/phase5/calibration.json}.}
+  \label{tab:calibration}
+  \begin{tabular}{lcc}
+    \toprule
+    Model & ECE & Brier score \\
+    \midrule
+    GBT & 0.0260 & \textbf{0.1288} \\
+    CNN & \textbf{0.0161} & 0.1448 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\linewidth]{phase3/figures/calibration.png}
+  \caption{Reliability diagram for the GBT and CNN predicted $P(\text{buy})$ on
+  the test set, with ECE and Brier in the legend. Trade-level and descriptive.
+  Source: \texttt{outputs/phase5/calibration.json}.}
+  \label{fig:calibration}
+\end{figure}
+
+% =============================================================================
+\section{Limitations}
+\label{sec:limits}
+
+% Factual limitations, all grounded in docs/findings_mechanism.md and the outputs.
+\begin{itemize}
+  \item \textbf{Single-month scope.} All results are from one liquid month
+        (June 2025). The absolute accuracy of $\sim$0.82 is month-specific and is
+        \emph{not} a general accuracy figure; in this month the price-bin
+        correction fired on zero bins
+        (\texttt{metrics.json}: \texttt{corrected\allowbreak\_tr\allowbreak\_flip\allowbreak\_bins} is empty), so
+        the corrected tick rule coincides with the raw tick rule. This is
+        consistent with, not contrary to, the paper's framing: a liquid month
+        exhibits no exploitable price-level gradient for the correction to act on,
+        as expected under the single-month selection-artifact regime, so the
+        corrected tick rule is the honest within-month baseline ($0.6536$) against
+        which the relative lift is reported.
+  \item \textbf{No full-panel absolute-accuracy claim.} We do not reproduce the
+        full $\sim$202M-trade Standard-Binary panel at the single-month working
+        scale. The near-random behaviour of classical rules on the full panel is
+        \emph{cited from}~\citet{qin2026polymarket}, not reproduced here. The
+        defensible claims are relative: the $\sim$16-point GBT lift over the
+        corrected tick rule and its decile-flatness.
+  \item \textbf{Reconstructed within-block ordering.} Intra-block trade order is
+        reconstructed via a deterministic tiebreaker (Section~\ref{sec:data});
+        the true microsecond sequence is not recoverable on-chain.
+  \item \textbf{Descriptive calibration.} ECE and Brier are trade-level
+        descriptive statistics; trades within a market are not independent, so
+        these carry no per-trade IID standard error.
+\end{itemize}
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+The near-random failure of classical trade-direction classifiers on prediction markets, documented on the full Polymarket-v1 archive by \citet{qin2026polymarket}, is not irreducible. On a representative liquid month, a learned classifier recovers taker direction roughly 16 percentage points more accurately than a price-bin-corrected tick rule, stays flat across price levels, and does so using the recent trajectory of price changes rather than maker identity or deep sequence structure. The improvement carries downstream: predicted directions reconstruct ground-truth OFI and VPIN substantially better than the classical rule, so the classifier repairs the microstructure measures rather than merely scoring well in isolation. Our claims are deliberately relative and single-month; we do not assert full-panel accuracy levels, and we inherit the reconstructed-ordering and liquidity-threshold limitations discussed in Section~\ref{sec:limits}. The natural next steps are to scale the evaluation toward the full panel and to test whether the same short-horizon price-change structure governs direction on other on-chain venues.

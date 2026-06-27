@@ -1,0 +1,181 @@
+{
+  "month": "2025-06",
+  "split": {
+    "cutoff_timestamp": 1750711691,
+    "train_frac": 0.7,
+    "train_rows": 1781009,
+    "test_rows": 763287,
+    "train_n_markets": 2867,
+    "test_n_markets": 1774
+  },
+  "gbt_params": {
+    "objective": "binary",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "max_depth": -1,
+    "min_child_samples": 100,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "random_state": 17,
+    "n_jobs": -1,
+    "verbose": -1
+  },
+  "clustered_se_method": "block (cluster) bootstrap over condition_id, 1000 resamples, trade-weighted accuracy, seed=17",
+  "subsets": {
+    "A_full": {
+      "features": [
+        "p_event",
+        "price_level",
+        "dp_event",
+        "roll_dp_3",
+        "roll_dp_5",
+        "roll_dp_10",
+        "zero_tick_run",
+        "signed_dp_run",
+        "trades_since_price_change",
+        "usdc_amount",
+        "log_usdc_amount",
+        "roll_mean_size_5",
+        "roll_max_size_5",
+        "size_rank_20",
+        "dt_seconds",
+        "roll_mean_dt_5",
+        "maker_cum_share",
+        "maker_is_top",
+        "neg_risk_flag",
+        "category",
+        "trade_idx_in_series",
+        "trades_so_far_in_series"
+      ],
+      "n_features": 22,
+      "accuracy": 0.8175273520969176,
+      "clustered_se": 0.004036662678057778
+    },
+    "B_drop_maker": {
+      "features": [
+        "p_event",
+        "price_level",
+        "dp_event",
+        "roll_dp_3",
+        "roll_dp_5",
+        "roll_dp_10",
+        "zero_tick_run",
+        "signed_dp_run",
+        "trades_since_price_change",
+        "usdc_amount",
+        "log_usdc_amount",
+        "roll_mean_size_5",
+        "roll_max_size_5",
+        "size_rank_20",
+        "dt_seconds",
+        "roll_mean_dt_5",
+        "neg_risk_flag",
+        "category",
+        "trade_idx_in_series",
+        "trades_so_far_in_series"
+      ],
+      "n_features": 20,
+      "accuracy": 0.8179033574527013,
+      "clustered_se": 0.00393766352324211
+    },
+    "C_maker_only": {
+      "features": [
+        "maker_cum_share",
+        "maker_is_top"
+      ],
+      "n_features": 2,
+      "accuracy": 0.5052162554845032,
+      "clustered_se": 0.0026396753614353857
+    },
+    "D_drop_runs": {
+      "features": [
+        "p_event",
+        "price_level",
+        "dp_event",
+        "roll_dp_3",
+        "roll_dp_5",
+        "roll_dp_10",
+        "usdc_amount",
+        "log_usdc_amount",
+        "roll_mean_size_5",
+        "roll_max_size_5",
+        "size_rank_20",
+        "dt_seconds",
+        "roll_mean_dt_5",
+        "maker_cum_share",
+        "maker_is_top",
+        "neg_risk_flag",
+        "category",
+        "trade_idx_in_series",
+        "trades_so_far_in_series"
+      ],
+      "n_features": 19,
+      "accuracy": 0.8178352310467754,
+      "clustered_se": 0.0039732854983096245
+    }
+  },
+  "full_model_top15_gain_importance": [
+    {
+      "feature": "roll_dp_3",
+      "gain": 1588234.8900985718
+    },
+    {
+      "feature": "roll_dp_5",
+      "gain": 1560597.6450242996
+    },
+    {
+      "feature": "dp_event",
+      "gain": 964370.3434610367
+    },
+    {
+      "feature": "p_event",
+      "gain": 643784.5081233978
+    },
+    {
+      "feature": "roll_dp_10",
+      "gain": 641216.0067424774
+    },
+    {
+      "feature": "category",
+      "gain": 614716.5076704025
+    },
+    {
+      "feature": "dt_seconds",
+      "gain": 455822.90741443634
+    },
+    {
+      "feature": "usdc_amount",
+      "gain": 413679.8794746399
+    },
+    {
+      "feature": "roll_mean_size_5",
+      "gain": 299576.02888679504
+    },
+    {
+      "feature": "roll_mean_dt_5",
+      "gain": 292362.9614229202
+    },
+    {
+      "feature": "maker_cum_share",
+      "gain": 232358.94574165344
+    },
+    {
+      "feature": "price_level",
+      "gain": 159716.93294143677
+    },
+    {
+      "feature": "roll_max_size_5",
+      "gain": 153636.04368400574
+    },
+    {
+      "feature": "size_rank_20",
+      "gain": 112302.33967494965
+    },
+    {
+      "feature": "trade_idx_in_series",
+      "gain": 73940.97670459747
+    }
+  ]
+}
